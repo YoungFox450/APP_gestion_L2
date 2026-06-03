@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+   Exemple de fichier de règles d'extraction de données ; décommentez et personnalisez si nécessaire.
+   Consultez https://developer.android.com/about/versions/12/backup-restore#xml-changes
+   pour plus de détails.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- À FAIRE : Utilisez <include> et <exclude> pour contrôler ce qui est sauvegardé.
+        <include .../>
+        <exclude .../>
+        -->
+    </cloud-backup>
+    <!--
+    <device-transfer>
+        <include .../>
+        <exclude .../>
+    </device-transfer>
+    -->
+</data-extraction-rules>

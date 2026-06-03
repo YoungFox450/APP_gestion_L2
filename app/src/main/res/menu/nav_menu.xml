@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <!-- Menu de navigation sans icônes comme demandé -->
+    <item
+        android:id="@+id/nav_home"
+        android:title="Accueil"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/nav_registration"
+        android:title="Inscription"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/nav_list"
+        android:title="Liste"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/nav_about"
+        android:title="À propos"
+        app:showAsAction="never" />
+</menu>
