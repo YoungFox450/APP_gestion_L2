@@ -86,15 +86,20 @@ public class StudentListActivity extends BaseActivity {
 
             // GESTION DU BOUTON SUPPRIMER
             holder.btnDel.setOnClickListener(v -> {
-                // 1. Supprime l'étudiant de la sauvegarde permanente sur le disque
-                dataStorage.deleteStudent(position);
-                // 2. Retire l'étudiant de la liste active en mémoire vive
-                studentsList.remove(position);
-                // 3. Notifie l'adaptateur pour rafraîchir l'affichage visuel
-                notifyItemRemoved(position);
-                notifyItemRangeChanged(position, studentsList.size());
-                
-                Toast.makeText(StudentListActivity.this, "Étudiant supprimé avec succès.", Toast.LENGTH_SHORT).show();
+                // Utilisation de getBindingAdapterPosition() pour avoir la position réelle au moment du clic
+                int currentPos = holder.getBindingAdapterPosition();
+                if (currentPos != RecyclerView.NO_POSITION) {
+                    // 1. Supprime l'étudiant de la sauvegarde permanente sur le disque
+                    dataStorage.deleteStudent(currentPos);
+                    // 2. Retire l'étudiant de la liste active en mémoire vive
+                    studentsList.remove(currentPos);
+                    // 3. Notifie l'adaptateur pour rafraîchir l'affichage visuel
+                    notifyItemRemoved(currentPos);
+                    // Met à jour les numéros des éléments restants
+                    notifyItemRangeChanged(currentPos, studentsList.size() - currentPos);
+                    
+                    Toast.makeText(StudentListActivity.this, "Étudiant supprimé avec succès.", Toast.LENGTH_SHORT).show();
+                }
             });
         }
 

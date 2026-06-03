@@ -1,10 +1,12 @@
 package com.example.nox_jael;
 
-import android.content.Intent;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.util.Log;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -13,6 +15,7 @@ import android.widget.RadioGroup;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -48,6 +51,22 @@ public class RegistrationActivity extends BaseActivity {
             }
     );
 
+    /**
+     * GESTIONNAIRE DE PERMISSION : Demande l'accès à la caméra à l'utilisateur.
+     */
+    private final ActivityResultLauncher<String> requestPermissionLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            isGranted -> {
+                if (isGranted) {
+                    // Si l'utilisateur accepte, on lance la caméra
+                    cameraLauncher.launch(null);
+                } else {
+                    // Si l'utilisateur refuse, on affiche un message d'explication
+                    Toast.makeText(this, "L'accès à la caméra est nécessaire pour prendre une photo.", Toast.LENGTH_LONG).show();
+                }
+            }
+    );
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -69,10 +88,15 @@ public class RegistrationActivity extends BaseActivity {
         radioGroupSex = findViewById(R.id.radioGroupSex);
         Button btnSubmit = findViewById(R.id.btnSubmit);
 
-        // Au clic sur l'icône de la caméra, on lance la capture photo
+        // Au clic sur l'icône de la caméra, on vérifie la permission avant de lancer
         imgStudent.setOnClickListener(v -> {
-            // Lancement du contrat de prise de photo
-            cameraLauncher.launch(null);
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                // Permission déjà accordée, on lance la caméra
+                cameraLauncher.launch(null);
+            } else {
+                // Demande de permission à l'utilisateur
+                requestPermissionLauncher.launch(Manifest.permission.CAMERA);
+            }
         });
 
         // Gestion de la sauvegarde finale
@@ -93,7 +117,7 @@ public class RegistrationActivity extends BaseActivity {
             bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out);
             savedImagePath = Uri.fromFile(file).toString();
         } catch (IOException e) {
-            e.printStackTrace();
+            Log.e("RegistrationActivity", "Erreur sauvegarde image", e);
             Toast.makeText(this, "Erreur lors de l'enregistrement de l'image", Toast.LENGTH_SHORT).show();
         }
     }
@@ -116,9 +140,9 @@ public class RegistrationActivity extends BaseActivity {
         }
 
         // 2. Vérification du format du matricule (Alpha-numérique avec '/')
-        // Exemple valide : 23/00003878
-        if (!matSaisi.contains("/")) {
-            Toast.makeText(this, "Le matricule doit contenir un '/' (ex: 23/00003878)", Toast.LENGTH_SHORT).show();
+        // Exemple valide : 23/00003878. On vérifie la présence du '/' et une longueur minimale.
+        if (!matSaisi.contains("/") || matSaisi.indexOf('/') == 0 || matSaisi.indexOf('/') == matSaisi.length() - 1) {
+            Toast.makeText(this, "Format matricule invalide. Exemple: 23/00003878", Toast.LENGTH_SHORT).show();
             return;
         }
 
