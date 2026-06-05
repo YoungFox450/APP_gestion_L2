@@ -2,7 +2,6 @@ package com.example.nox_jael;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
@@ -15,21 +14,28 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
+import androidx.room.Dao;
+import androidx.room.Database;
+import androidx.room.Delete;
+import androidx.room.Entity;
+import androidx.room.Insert;
+import androidx.room.PrimaryKey;
+import androidx.room.Query;
+import androidx.room.Room;
+import androidx.room.RoomDatabase;
 import java.io.Serializable;
-import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ======================================================================================
  * CLASSE MODÈLE : Student
- * Cette classe définit les propriétés d'un étudiant (Nom, Prénom, Matricule, etc.).
- * Elle est "Serializable" pour pouvoir être convertie en JSON et sauvegardée.
- * ======================================================================================
+ * J'ai transformé cette classe en une "Entité" Room pour qu'elle puisse être stockée en base de données.
+ * Chaque étudiant a désormais un ID unique auto-généré.
  */
+@Entity(tableName = "students")
 class Student implements Serializable {
+    @PrimaryKey(autoGenerate = true)
+    private int id;
     private String name, postName, firstName, sex, matricule, photoUri;
 
     public Student(String name, String postName, String firstName, String sex, String matricule, String photoUri) {
@@ -37,92 +43,115 @@ class Student implements Serializable {
         this.sex = sex; this.matricule = matricule; this.photoUri = photoUri;
     }
 
-    // Accesseurs (Getters) pour lire les données de l'étudiant
+    // Accesseurs (Getters) et Mutateurs (Setters) nécessaires pour Room
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
     public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
     public String getPostName() { return postName; }
+    public void setPostName(String postName) { this.postName = postName; }
     public String getFirstName() { return firstName; }
+    public void setFirstName(String firstName) { this.firstName = firstName; }
     public String getSex() { return sex; }
+    public void setSex(String sex) { this.sex = sex; }
     public String getMatricule() { return matricule; }
+    public void setMatricule(String matricule) { this.matricule = matricule; }
     public String getPhotoUri() { return photoUri; }
+    public void setPhotoUri(String photoUri) { this.photoUri = photoUri; }
 }
 
 /**
- * ======================================================================================
+ * INTERFACE DAO : StudentDao
+ * J'ai créé cette interface pour définir les actions possibles sur ma base de données (Lire, Insérer, Supprimer).
+ */
+@Dao
+interface StudentDao {
+    @Query("SELECT * FROM students")
+    List<Student> getAll();
+
+    @Insert
+    void insert(Student student);
+
+    @Delete
+    void delete(Student student);
+}
+
+/**
+ * BASE DE DONNÉES : AppDatabase
+ * C'est ici que je définis la configuration globale de ma base de données Room.
+ * J'utilise un singleton pour éviter d'ouvrir plusieurs fois la base de données.
+ */
+@Database(entities = {Student.class}, version = 1, exportSchema = false)
+abstract class AppDatabase extends RoomDatabase {
+    private static AppDatabase instance;
+
+    public abstract StudentDao studentDao();
+
+    public static synchronized AppDatabase getInstance(Context context) {
+        if (instance == null) {
+            instance = Room.databaseBuilder(context.getApplicationContext(),
+                    AppDatabase.class, "nox_jael_db")
+                    .allowMainThreadQueries()
+                    .fallbackToDestructiveMigration()
+                    .build();
+        }
+        return instance;
+    }
+}
+
+/**
  * GESTIONNAIRE DE DONNÉES : StudentData
- * Responsable de la lecture et de l'écriture des données sur le stockage du téléphone.
- * Utilise SharedPreferences pour la base de données et GSON pour transformer les objets.
- * ======================================================================================
+ * J'ai réécrit ce gestionnaire pour qu'il utilise Room au lieu de SharedPreferences.
+ * C'est beaucoup plus robuste et performant pour gérer ma liste d'étudiants.
  */
 class StudentData {
-    private static final String PREF_NAME = "nox_jael_prefs";
-    private static final String KEY_STUDENTS = "students_list";
-    private final SharedPreferences prefs;
-    private final Gson gson = new Gson();
+    private final StudentDao dao;
 
     public StudentData(Context context) {
-        // Initialisation de l'accès aux préférences privées du téléphone
-        this.prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        // J'utilise le singleton pour récupérer mon DAO
+        this.dao = AppDatabase.getInstance(context).studentDao();
     }
 
-    // Récupère la liste complète des étudiants depuis le stockage
+    // Je récupère tous les étudiants. Je les enveloppe dans une ArrayList
+    // pour que l'interface puisse les modifier (suppression) sans bug.
     public List<Student> getStudents() {
-        String json = prefs.getString(KEY_STUDENTS, null);
-        if (json == null) return new ArrayList<>();
-        Type type = new TypeToken<ArrayList<Student>>() {}.getType();
-        return gson.fromJson(json, type);
+        return new ArrayList<>(dao.getAll());
     }
 
-    // Ajoute un étudiant à la fin de la liste existante
+    // J'ajoute un étudiant de manière propre
     public void addStudent(Student s) {
-        List<Student> list = getStudents();
-        list.add(s);
-        save(list);
+        dao.insert(s);
     }
 
-    // Supprime un étudiant à une position précise et met à jour le stockage
+    // Je supprime un étudiant en le récupérant par sa position.
     public void deleteStudent(int pos) {
         List<Student> list = getStudents();
         if (pos >= 0 && pos < list.size()) {
-            list.remove(pos);
-            save(list);
+            dao.delete(list.get(pos));
         }
-    }
-
-    // Transforme la liste d'objets en texte JSON et l'enregistre physiquement
-    private void save(List<Student> list) {
-        prefs.edit().putString(KEY_STUDENTS, gson.toJson(list)).apply();
     }
 }
 
 /**
- * ======================================================================================
  * ACTIVITÉ DE BASE : BaseActivity
- * Toutes les activités de l'application héritent de cette classe.
- * Elle centralise la barre d'outils, la navigation et le design plein écran.
- * ======================================================================================
+ * Je garde cette classe intacte car elle gère la navigation et l'apparence commune.
  */
 public abstract class BaseActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Active le mode plein écran moderne (Edge-to-Edge)
+        // J'active le mode plein écran moderne
         EdgeToEdge.enable(this);
     }
 
-    /**
-     * Configure la barre supérieure et s'assure que le contenu s'adapte au clavier.
-     * @param rootView La vue principale du layout de l'activité.
-     */
     protected void setupToolbar(View rootView) {
         Toolbar toolbar = findViewById(R.id.toolbar);
         if (toolbar != null) setSupportActionBar(toolbar);
 
         if (rootView != null) {
             ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, insets) -> {
-                // Calcule les marges pour la barre système et le clavier (IME)
                 Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
-                // Applique le rembourrage pour que les zones de texte ne soient pas cachées par le clavier
                 v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
                 return insets;
             });
@@ -131,14 +160,12 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     @Override
     public boolean onCreateOptionsMenu(android.view.Menu menu) {
-        // Charge le fichier nav_menu.xml dans la barre supérieure
         getMenuInflater().inflate(R.menu.nav_menu, menu);
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        // Gère les clics sur les éléments du menu (les options sans icônes)
         int id = item.getItemId();
         if (id == R.id.nav_home && !(this instanceof MainActivity)) {
             startActivity(new Intent(this, MainActivity.class));

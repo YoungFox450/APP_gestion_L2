@@ -157,7 +157,7 @@ public class RegistrationActivity extends BaseActivity {
         dataManager.addStudent(nouveau);
 
         // Information utilisateur et retour à l'écran précédent
-        Toast.makeText(this, "Étudiant enregistré avec succès !", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Batard enregistré avec succès !", Toast.LENGTH_SHORT).show();
         finish();
     }
 }

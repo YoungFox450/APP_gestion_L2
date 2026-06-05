@@ -98,7 +98,7 @@ public class StudentListActivity extends BaseActivity {
                     // Met à jour les numéros des éléments restants
                     notifyItemRangeChanged(currentPos, studentsList.size() - currentPos);
                     
-                    Toast.makeText(StudentListActivity.this, "Étudiant supprimé avec succès.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(StudentListActivity.this, "Batard supprimé avec succès.", Toast.LENGTH_SHORT).show();
                 }
             });
         }
